@@ -389,7 +389,7 @@
       var words = config.text
         ? (Array.isArray(config.text) ? config.text : [config.text])
         : ['死', '命', '断', '脉', '烬'];
-      var count = Math.min(60, Math.max(8, Number(config.count) || 40));
+      var count = Math.min(200, Math.max(8, Number(config.count) || 40));
       var viewport = window.innerWidth || 375;
 
       for (var i = 0; i < count; i++) {
@@ -399,9 +399,9 @@
         span.style.top = (Math.random() * 100).toFixed(2) + '%';
         span.style.left = (100 + Math.random() * 30).toFixed(2) + '%';
         span.style.fontSize = (13 + Math.random() * Math.min(34, viewport / 12)).toFixed(0) + 'px';
-        span.style.animationDuration = (0.9 + Math.random() * 1.3).toFixed(2) + 's';
-        span.style.animationDelay = (Math.random() * 0.9).toFixed(2) + 's';
-        span.style.opacity = (0.18 + Math.random() * 0.5).toFixed(2);
+        span.style.animationDuration = (0.55 + Math.random() * 0.8).toFixed(2) + 's';
+        span.style.animationDelay = (Math.random() * 0.7).toFixed(2) + 's';
+        span.style.opacity = (0.35 + Math.random() * 0.5).toFixed(2);
         span.addEventListener('animationend', function () { this.remove(); });
         layer.appendChild(span);
       }
