@@ -1,0 +1,97 @@
+{
+  "meta": {
+    "title": "两般心 · 地脉篇 · 数值与判定",
+    "version": "1.0.0",
+    "source": "00-docs/02_balance_fixed.md",
+    "note": "标称上限＝实际可达上限；effects 只写增量，不写上限。judgment 为文档镜像，运行时分支以 story.json 节点守卫为准。"
+  },
+  "variables": {
+    "缘": { "label": "人脉", "lines": ["A", "B"], "desc": "结交之广；SHADOW 线决定是否触发收骨人 / 收尸人变体" },
+    "修": { "label": "修为", "lines": ["A"], "desc": "苦修积累，影响自保与剧情推进" },
+    "寒": { "label": "寒心", "lines": ["A"], "desc": "冷血 · 弱肉强食倾向（HUSH）" },
+    "悯": { "label": "悯心", "lines": ["A"], "desc": "护生 · 尊重生命倾向（SHADOW）" },
+    "察": { "label": "觉察", "lines": ["A"], "desc": "对大长老阴谋的察觉度" },
+    "谋": { "label": "智谋", "lines": ["B"], "desc": "能否看穿家族全盘计划" },
+    "战": { "label": "战力", "lines": ["B"], "desc": "大战中的生死分水岭" },
+    "金": { "label": "财资", "lines": ["B"], "desc": "藏拙线关键，决定能否建起庇护所" }
+  },
+  "limits": {
+    "A": { "缘": 15, "修": 17, "寒": 9, "悯": 8, "察": 10 },
+    "B": { "谋": 14, "战": 11, "金": 13, "缘": 12 }
+  },
+  "thresholds": {
+    "A": {
+      "direction1Max": 3,
+      "direction2Min": 4,
+      "direction2Max": 7,
+      "direction3Min": 8,
+      "ridgeAbsDiffMax": 1,
+      "ridgeChaMax": 7,
+      "variantYuanMin": 10
+    },
+    "B": {
+      "hideYuanMin": 10,
+      "hideJinMin": 12,
+      "liYuanMin": 6,
+      "mouMin": 8,
+      "zhanMin": 8
+    }
+  },
+  "progress": {
+    "grid": 10,
+    "formula": "clamp(round(value / cap * 10), 0, 10)",
+    "rounding": "half-up",
+    "caps": {
+      "A": { "缘": 15, "修": 17, "寒": 9, "悯": 8, "察": 10 },
+      "B": { "谋": 14, "战": 11, "金": 13, "缘": 12 }
+    }
+  },
+  "judgment": {
+    "A": [
+      { "order": 0, "endingId": "A-0", "condition": "第三章 Q6 选 C", "note": "终点，先于一切判定" },
+      { "order": 1, "endingId": "A-RIDGE", "condition": "absDiff(寒,悯) ≤ 1 且 察 ≤ 7", "note": "优先于方向一 / 二" },
+      { "order": 2, "endingId": "A-1-HUSH", "condition": "察 0–3 且 寒 > 悯", "note": "缘 ≥ 10 追加「广交亦不免」变体" },
+      { "order": 3, "endingId": "A-1-SHADOW", "condition": "察 0–3 且 悯 > 寒", "note": "缘 ≥ 10 追加「收骨人」变体" },
+      { "order": 4, "endingId": "A-2-HUSH", "condition": "察 4–7 且 寒 > 悯", "note": "" },
+      { "order": 5, "endingId": "A-2-SHADOW", "condition": "察 4–7 且 悯 > 寒", "note": "" },
+      { "order": 6, "endingId": "A-3-SHADOW", "condition": "察 ≥ 8 且 悯 ≥ 寒", "note": "缘 ≥ 10 追加「收尸人」变体" },
+      { "order": 7, "endingId": "A-3-HUSH-BETRAY", "condition": "察 ≥ 8 且 寒 > 悯 且 Q13 选 A", "note": "" },
+      { "order": 8, "endingId": "A-3-HUSH-LOYAL", "condition": "察 ≥ 8 且 寒 > 悯 且 Q13 选 B", "note": "" }
+    ],
+    "B": [
+      { "order": 0, "endingId": "B-001", "condition": "藏拙线 且 缘 ≥ 10", "note": "" },
+      { "order": 1, "endingId": "B-002", "condition": "藏拙线 且 缘 < 10 且 金 ≥ 12", "note": "" },
+      { "order": 2, "endingId": "B-003", "condition": "藏拙线 且 缘 < 10 且 金 < 12", "note": "新增，待人工审" },
+      { "order": 3, "endingId": "B-HUSH-B", "condition": "修炼线 缘 < 6 且 战 ≥ 8", "note": "" },
+      { "order": 4, "endingId": "B-HUSH-C", "condition": "修炼线 缘 < 6 且 战 < 8", "note": "" },
+      { "order": 5, "endingId": "B-HUSH-A", "condition": "修炼线 缘 ≥ 6 且 谋 ≥ 8 且 认同", "note": "" },
+      { "order": 6, "endingId": "B-SHADOW-A", "condition": "修炼线 缘 ≥ 6 且 谋 ≥ 8 且 太极端 且 战 ≥ 8", "note": "唯一组合，路径极窄" },
+      { "order": 7, "endingId": "B-SHADOW-B", "condition": "修炼线 缘 ≥ 6 且 谋 ≥ 8 且 太极端 且 战 < 8", "note": "" },
+      { "order": 8, "endingId": "B-HUSH-B", "condition": "修炼线 缘 ≥ 6 且 谋 < 8 且 战 ≥ 8", "note": "" },
+      { "order": 9, "endingId": "B-HUSH-C", "condition": "修炼线 缘 ≥ 6 且 谋 < 8 且 战 < 8", "note": "" },
+      { "order": 10, "endingId": "B-FAMILY-A", "condition": "修炼线 缘 ≥ 6 且 谋 ≥ 8 且 弱肉强食 且 战 ≥ 8", "note": "唯一组合，路径极窄" },
+      { "order": 11, "endingId": "B-FAMILY-B", "condition": "修炼线 缘 ≥ 6 且 谋 ≥ 8 且 弱肉强食 且 战 < 8", "note": "" }
+    ]
+  },
+  "endingIndex": {
+    "A-0": { "title": "招祸", "line": "A" },
+    "A-1-HUSH": { "title": "猎犬", "line": "A" },
+    "A-1-SHADOW": { "title": "孤悯", "line": "A" },
+    "A-2-HUSH": { "title": "同流", "line": "A" },
+    "A-2-SHADOW": { "title": "偷天", "line": "A" },
+    "A-3-HUSH-BETRAY": { "title": "倒戈", "line": "A" },
+    "A-3-HUSH-LOYAL": { "title": "共谋", "line": "A" },
+    "A-3-SHADOW": { "title": "斩影", "line": "A" },
+    "A-RIDGE": { "title": "骑墙", "line": "A" },
+    "B-001": { "title": "散金", "line": "B" },
+    "B-002": { "title": "孤城", "line": "B" },
+    "B-003": { "title": "散尽", "line": "B" },
+    "B-HUSH-A": { "title": "薪火", "line": "B" },
+    "B-HUSH-B": { "title": "承鼎", "line": "B" },
+    "B-HUSH-C": { "title": "折戟", "line": "B" },
+    "B-SHADOW-A": { "title": "缓脉", "line": "B" },
+    "B-SHADOW-B": { "title": "挡火", "line": "B" },
+    "B-FAMILY-A": { "title": "戴枷", "line": "B" },
+    "B-FAMILY-B": { "title": "匿影", "line": "B" }
+  }
+}

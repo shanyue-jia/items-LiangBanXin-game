@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>数据校验器 · 两般心 · 地脉篇</title>
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 20px 64px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+      color: #1f2328;
+      background: #f7f7f5;
+      line-height: 1.6;
+    }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    h2 { font-size: 15px; margin: 28px 0 8px; }
+    .sub { margin: 0 0 16px; color: #57606a; font-size: 13px; }
+    .status { padding: 10px 12px; border-radius: 8px; background: #eef4ff; color: #1f3b73; font-size: 13px; }
+    .status.warn { background: #fff4e0; color: #7a4b00; }
+    .status.error { background: #ffebe9; color: #a40e26; }
+    .status.ok { background: #e8f6ec; color: #17603a; }
+    .cards { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    .card { flex: 1 1 120px; background: #fff; border: 1px solid #e3e3df; border-radius: 10px; padding: 10px 12px; }
+    .card b { display: block; font-size: 20px; font-weight: 600; }
+    .card span { font-size: 12px; color: #57606a; }
+    table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e3e3df; border-radius: 10px; overflow: hidden; font-size: 13px; }
+    th, td { padding: 7px 10px; text-align: left; border-bottom: 1px solid #eee; vertical-align: top; }
+    th { background: #fafaf8; font-weight: 600; color: #444; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .yes { color: #17603a; }
+    .no { color: #a40e26; font-weight: 600; }
+    .muted { color: #8b949e; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+    button {
+      font: inherit; font-size: 13px; padding: 7px 12px; border-radius: 8px;
+      border: 1px solid #d0d7de; background: #fff; color: #1f2328; cursor: pointer;
+    }
+    button:hover { background: #f3f4f6; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .manual { margin-top: 16px; padding: 14px; background: #fff; border: 1px dashed #c9c9c2; border-radius: 10px; font-size: 13px; }
+    code { background: #f0f0ec; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+    .ok-badge { color: #17603a; }
+    .warn-badge { color: #9a6700; }
+    .err-badge { color: #a40e26; }
+  </style>
+</head>
+<body>
+  <h1>两般心 · 地脉篇 · 数据校验器</h1>
+  <p class="sub">校验 01-data 下的 story.json / initialState.json / balance.json；统计结局可达路径数与数值实际区间。</p>
+  <div id="status" class="status">正在读取 01-data…</div>
+
+  <div id="manual" class="manual" hidden>
+    <p><b>需要手动选择数据文件。</b>浏览器以 <code>file://</code> 打开时通常会拦截 fetch。</p>
+    <p>请选择 <code>01-data</code> 目录下的三个 JSON 文件（可多选）：</p>
+    <input type="file" id="fileInput" multiple accept=".json,application/json">
+    <p class="muted">或者在项目根目录运行 <code>python -m http.server 8000</code>，再访问 <code>http://localhost:8000/validator.html</code>，即可自动读取。</p>
+  </div>
+
+  <div id="cards" class="cards" hidden></div>
+  <div id="anchor" class="status" style="margin-top:10px" hidden></div>
+
+  <div class="toolbar">
+    <button id="btnEndings" disabled>导出 endings.csv</button>
+    <button id="btnVars" disabled>导出 vars.csv</button>
+  </div>
+
+  <section id="errorsSection" hidden>
+    <h2>错误</h2>
+    <table>
+      <thead><tr><th>编号</th><th>说明</th></tr></thead>
+      <tbody id="errorsBody"></tbody>
+    </table>
+  </section>
+
+  <section id="warningsSection" hidden>
+    <h2>警告</h2>
+    <table>
+      <thead><tr><th>编号</th><th>说明</th></tr></thead>
+      <tbody id="warningsBody"></tbody>
+    </table>
+  </section>
+
+  <section id="endingsSection" hidden>
+    <h2>结局可达性</h2>
+    <table>
+      <thead><tr><th>endingId</th><th>词条</th><th>可达</th><th class="num">路径数</th><th class="num">占比</th><th>变体命中</th></tr></thead>
+      <tbody id="endingsBody"></tbody>
+    </table>
+  </section>
+
+  <section id="varsSection" hidden>
+    <h2>数值实际区间</h2>
+    <table>
+      <thead><tr><th>变量</th><th class="num">实际最小</th><th class="num">实际最大</th><th class="num">标称上限</th><th>上限校验</th></tr></thead>
+      <tbody id="varsBody"></tbody>
+    </table>
+  </section>
+
+  <script src="03-js/validator.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      var $ = function (id) { return document.getElementById(id); };
+      var current = null;
+
+      function setStatus(text, kind) {
+        var el = $('status');
+        el.textContent = text;
+        el.className = 'status' + (kind ? ' ' + kind : '');
+      }
+
+      function loadError(message) {
+        setStatus(message, 'error');
+        $('manual').hidden = false;
+      }
+
+      function run(story, initial, balance) {
+        var report = window.Validator.validate(story, initial, balance);
+        current = { report: report, balance: balance };
+        render(report);
+      }
+
+      function render(report) {
+        var info = report.info;
+        var ok = report.errors.length === 0;
+        setStatus(ok
+          ? '校验通过：0 个错误，' + report.warnings.length + ' 个警告。'
+          : '校验未通过：' + report.errors.length + ' 个错误，' + report.warnings.length + ' 个警告。',
+          ok ? 'ok' : 'error');
+        $('manual').hidden = true;
+
+        var cards = [
+          ['节点', info.nodeCount],
+          ['结局', info.endingCount],
+          ['可达路径', info.totalPaths],
+          ['错误', report.errors.length],
+          ['警告', report.warnings.length]
+        ];
+        var box = $('cards');
+        box.textContent = '';
+        cards.forEach(function (item) {
+          var div = document.createElement('div');
+          div.className = 'card';
+          var b = document.createElement('b');
+          b.textContent = String(item[1]);
+          var s = document.createElement('span');
+          s.textContent = item[0];
+          div.appendChild(b);
+          div.appendChild(s);
+          box.appendChild(div);
+        });
+        box.hidden = false;
+
+        var anchor = $('anchor');
+        if (info.visitCounts && info.visitCounts['A-JUDGE'] !== undefined) {
+          var lines = ['对账锚点：进入第六章判定的状态数（A-JUDGE）= ' + info.visitCounts['A-JUDGE']];
+          if (info.visitCounts['A-Q13'] !== undefined) {
+            lines.push('进入 Q13 阵前的状态数 = ' + info.visitCounts['A-Q13']);
+          }
+          anchor.textContent = lines.join('｜');
+          anchor.hidden = false;
+        }
+
+        renderIssues('errors', report.errors);
+        renderIssues('warnings', report.warnings);
+        renderEndings(report);
+        renderVars(report);
+
+        $('btnEndings').disabled = false;
+        $('btnVars').disabled = false;
+      }
+
+      function renderIssues(kind, list) {
+        var section = $(kind + 'Section');
+        var body = $(kind + 'Body');
+        body.textContent = '';
+        if (!list.length) { section.hidden = true; return; }
+        list.forEach(function (item) {
+          var tr = document.createElement('tr');
+          var td1 = document.createElement('td');
+          td1.textContent = item.code;
+          var td2 = document.createElement('td');
+          td2.textContent = item.message;
+          tr.appendChild(td1);
+          tr.appendChild(td2);
+          body.appendChild(tr);
+        });
+        section.hidden = false;
+      }
+
+      function renderEndings(report) {
+        var info = report.info;
+        var body = $('endingsBody');
+        body.textContent = '';
+        var total = info.totalPaths || 0;
+        Object.keys(info.endingTitles).sort().forEach(function (eid) {
+          var count = info.pathsByEnding[eid] || 0;
+          var tr = document.createElement('tr');
+
+          var tdId = document.createElement('td');
+          tdId.textContent = eid;
+          tr.appendChild(tdId);
+
+          var tdTitle = document.createElement('td');
+          tdTitle.textContent = info.endingTitles[eid] || '';
+          tr.appendChild(tdTitle);
+
+          var tdReach = document.createElement('td');
+          tdReach.textContent = count > 0 ? '可达' : '不可达';
+          tdReach.className = count > 0 ? 'yes' : 'no';
+          tr.appendChild(tdReach);
+
+          var tdCount = document.createElement('td');
+          tdCount.className = 'num';
+          tdCount.textContent = String(count);
+          tr.appendChild(tdCount);
+
+          var tdShare = document.createElement('td');
+          tdShare.className = 'num';
+          tdShare.textContent = total ? (count / total * 100).toFixed(2) + '%' : '—';
+          tr.appendChild(tdShare);
+
+          var tdVar = document.createElement('td');
+          var hits = [];
+          Object.keys(info.variantHits).forEach(function (key) {
+            if (key.indexOf(eid + '::') === 0) {
+              var idx = Number(key.split('::')[1]) + 1;
+              hits.push('变体' + idx + '：' + info.variantHits[key] + ' 条');
+            }
+          });
+          tdVar.textContent = hits.length ? hits.join('；') : '—';
+          tdVar.className = hits.length ? '' : 'muted';
+          tr.appendChild(tdVar);
+
+          body.appendChild(tr);
+        });
+        $('endingsSection').hidden = false;
+      }
+
+      function renderVars(report) {
+        var info = report.info;
+        var stats = window.Validator.normalizeStats(info);
+        var caps = {};
+        var limits = info.limits || {};
+        Object.keys(limits).forEach(function (line) {
+          Object.keys(limits[line]).forEach(function (k) {
+            if (!(k in caps)) { caps[k] = limits[line][k]; }
+          });
+        });
+        var body = $('varsBody');
+        body.textContent = '';
+        Object.keys(stats).forEach(function (k) {
+          var s = stats[k];
+          var cap = (k in caps) ? caps[k] : null;
+          var tr = document.createElement('tr');
+
+          var tdName = document.createElement('td');
+          tdName.textContent = k;
+          tr.appendChild(tdName);
+
+          var tdMin = document.createElement('td');
+          tdMin.className = 'num';
+          tdMin.textContent = s.min === null ? '—' : String(s.min);
+          tr.appendChild(tdMin);
+
+          var tdMax = document.createElement('td');
+          tdMax.className = 'num';
+          tdMax.textContent = s.max === null ? '—' : String(s.max);
+          tr.appendChild(tdMax);
+
+          var tdCap = document.createElement('td');
+          tdCap.className = 'num';
+          tdCap.textContent = cap === null ? '—' : String(cap);
+          tr.appendChild(tdCap);
+
+          var tdCheck = document.createElement('td');
+          if (cap === null) {
+            tdCheck.textContent = '—';
+            tdCheck.className = 'muted';
+          } else if (s.max === cap) {
+            tdCheck.textContent = '一致';
+            tdCheck.className = 'yes';
+          } else {
+            tdCheck.textContent = '不一致';
+            tdCheck.className = 'no';
+          }
+          tr.appendChild(tdCheck);
+
+          body.appendChild(tr);
+        });
+        $('varsSection').hidden = false;
+      }
+
+      function download(name, text) {
+        var blob = new Blob(['\ufeff' + text], { type: 'text/csv;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      }
+
+      $('btnEndings').addEventListener('click', function () {
+        if (!current) { return; }
+        download('endings.csv', window.Validator.buildEndingCSV(current.report));
+      });
+
+      $('btnVars').addEventListener('click', function () {
+        if (!current) { return; }
+        download('vars.csv', window.Validator.buildVarCSV(current.report));
+      });
+
+      $('fileInput').addEventListener('change', function (event) {
+        var files = Array.prototype.slice.call(event.target.files || []);
+        var map = {};
+        files.forEach(function (f) { map[f.name] = f; });
+        var need = ['story.json', 'initialState.json', 'balance.json'];
+        var missing = need.filter(function (n) { return !map[n]; });
+        if (missing.length) {
+          setStatus('缺少文件：' + missing.join('、') + '。请把 01-data 下的三个 JSON 一起选中。', 'warn');
+          return;
+        }
+        setStatus('正在解析所选文件…');
+        var readers = need.map(function (name) {
+          return new Promise(function (resolve, reject) {
+            var fr = new FileReader();
+            fr.onload = function () {
+              try { resolve(JSON.parse(fr.result)); }
+              catch (e) { reject(new Error(name + ' 解析失败：' + e.message)); }
+            };
+            fr.onerror = function () { reject(new Error(name + ' 读取失败')); };
+            fr.readAsText(map[name], 'utf-8');
+          });
+        });
+        Promise.all(readers).then(function (data) {
+          window.ValidatorNodeData = data;
+          run(data[0], data[1], data[2]);
+        }).catch(function (e) {
+          setStatus(e.message, 'error');
+        });
+      });
+
+      var paths = ['01-data/story.json', '01-data/initialState.json', '01-data/balance.json'];
+      Promise.all(paths.map(function (p) {
+        return fetch(p).then(function (res) {
+          if (!res.ok) { throw new Error(p + ' 读取失败（HTTP ' + res.status + '）'); }
+          return res.json();
+        });
+      })).then(function (data) {
+        run(data[0], data[1], data[2]);
+      }).catch(function (e) {
+        loadError('自动读取失败：' + e.message + '。请使用下方手动选择，或改用本地 HTTP 服务。');
+      });
+    })();
+  </script>
+</body>
+</html>

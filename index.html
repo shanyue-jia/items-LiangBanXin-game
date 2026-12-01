@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#151515">
+  <title>两般心 · 地脉篇</title>
+  <link rel="stylesheet" href="02-css/style.css">
+</head>
+<body>
+  <!-- 开场：拔剑 / 推门过渡 -->
+  <div id="boot" class="boot">
+    <div class="boot__veil"></div>
+    <div class="boot__inner">
+      <p class="boot__line" id="bootLine">雪落瓦上，门在眼前。</p>
+      <h1 class="boot__title">两般心<span>·</span>地脉篇</h1>
+      <p class="boot__sub">这世上没有纯粹的善，也没有纯粹的恶，只有“谁的脉先断”。</p>
+
+      <div id="bootActions" class="boot__actions" hidden>
+        <label class="field">
+          <span>落一个名</span>
+          <input id="nicknameInput" type="text" maxlength="12" placeholder="此后九州的风，都要唤它" autocomplete="off">
+        </label>
+        <button id="btnStart" class="btn btn--primary" type="button">推门而入</button>
+        <button id="btnContinue" class="btn" type="button" hidden>续上一局</button>
+      </div>
+
+      <div id="bootError" class="boot__error" hidden></div>
+    </div>
+  </div>
+
+  <!-- 游戏主体 -->
+  <div id="app" class="app" hidden>
+    <header class="topbar">
+      <div class="topbar__left">
+        <div class="topbar__name" id="hudName">—</div>
+        <div class="topbar__chapter" id="hudChapter"></div>
+      </div>
+      <button id="btnRestart" class="btn btn--ghost" type="button">重开</button>
+    </header>
+
+    <main id="stage" class="stage" aria-live="polite">
+      <section id="scene" class="scene"></section>
+      <section id="choices" class="choices"></section>
+      <section id="ending" class="ending" hidden></section>
+    </main>
+  </div>
+
+  <!-- 特效层：pointer-events 关闭，永不拦截点击 -->
+  <div id="effects-layer" class="effects-layer" aria-hidden="true"></div>
+
+  <script src="03-js/app.js"></script>
+</body>
+</html>
