@@ -535,6 +535,26 @@
 
   /* ───────────────────────── 结局 ───────────────────────── */
 
+  /**
+   * 拼接玩家选项文本：
+   *   - 前一句已带句末标点（。！？!?…）时，直接接下一句，不再补分隔符；
+   *   - 否则用「；」连接；
+   *   - 收尾去掉多余的「。；，」等，保证整段只以一个句号结束。
+   */
+  function joinPicks(list) {
+    var out = '';
+    (list || []).forEach(function (raw) {
+      var piece = String(raw == null ? '' : raw).trim();
+      if (!piece) { return; }
+      if (!out) { out = piece; return; }
+      out += /[。！？!?…]$/.test(out) ? piece : '；' + piece;
+    });
+
+    out = out.replace(/[。．\.，,、；;\s]+$/, '');
+    if (!out) { return ''; }
+    return /[！？!?…]$/.test(out) ? out : out + '。';
+  }
+
   function showEnding(node) {
     dom.scene.hidden = true;
     dom.choices.hidden = true;
@@ -571,6 +591,9 @@
 
     // 贰 · 词条 & 判词
     var blockVerdict = endingBlock('贰 · 词条 & 判词');
+    var dedication = el('p', 'ending__dedication');
+    dedication.textContent = '——致 ' + (Session.nickname || DEFAULT_NAME);
+    blockVerdict.appendChild(dedication);
     blockVerdict.appendChild(el('p', 'ending__title', '【' + (node.title || node.endingId) + '】'));
     var verdict = el('div', 'verdict');
     (node.verdict || []).forEach(function (lineText) {
@@ -580,10 +603,18 @@
 
     // 叁 · 分支拼接 + 结局正文 + 变体
     var blockStory = endingBlock('叁 · 你眼中的剧本');
-    var picks = Session.history.map(function (item) { return item.text; }).filter(Boolean).join('；');
+
+    // 破题句：以昵称开头，正文里仍保留“你”作人称
+    var intro = el('p', 'recap recap--intro');
+    intro.appendChild(document.createTextNode('这是 '));
+    intro.appendChild(document.createTextNode(Session.nickname || DEFAULT_NAME));
+    intro.appendChild(document.createTextNode(' 在这九州留下的唯一一条路：'));
+    blockStory.appendChild(intro);
+
+    var picks = joinPicks(Session.history.map(function (item) { return item.text; }));
     if (picks) {
       var recap = el('p', 'recap');
-      appendRichText(recap, picks + '。', Session.nickname);
+      appendRichText(recap, picks, Session.nickname);
       blockStory.appendChild(recap);
     }
     renderParagraphs(blockStory, node.body, Session.nickname);
@@ -603,6 +634,7 @@
     var blockHidden = endingBlock('肆 · 暗线（游玩时所不知）');
     var hiddenParagraph = el('p');
     var hiddenEm = el('em', 'dark-line');
+    appendPlainText(hiddenEm, escapeHTML((Session.nickname || DEFAULT_NAME) + '，如果你当时知道……'));
     appendPlainText(hiddenEm, escapeHTML(node.hiddenLine || ''));
     hiddenParagraph.appendChild(hiddenEm);
     blockHidden.appendChild(hiddenParagraph);

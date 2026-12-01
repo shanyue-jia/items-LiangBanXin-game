@@ -409,6 +409,14 @@ body::after {
   color: #ece6dc;
 }
 
+/* 判词上方的专属致意 */
+.ending__dedication {
+  margin: -2px 0 10px;
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  color: var(--muted);
+}
+
 .verdict {
   margin: 8px 0 4px;
 }
